@@ -1,0 +1,4 @@
+after first tick: {"chip":["opening"],"facts":["StateWaiting for payment","Intervals paid0","Spent$0.00","Paid throughPayments are paused"],"legend":["Payments are paused"],"msgs":["The door stopped this lease. No further payment will be taken."]}
+after Try again: {"chip":["opening"],"facts":["StateWaiting for payment","Intervals paid0","Spent$0.00","Paid throughPayments are paused"],"legend":["Payments are paused"],"msgs":["The door stopped this lease. No further payment will be taken."]}
+after reload: {"chip":["live"],"facts":["StateRunning","Intervals paid1","Spent$0.007","Paid through16:41:2959 min 38 s of paid time left"],"legend":["Interval 1 of 1 h, paid through 16:41:29","Payments are paused"],"msgs":["The door stopped this lease. No further payment will be taken."]}
+door answer to the next tick (index 1): 409 {"error":"stopped"}

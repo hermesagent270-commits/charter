@@ -1,0 +1,4 @@
+after first tick: {"chip":["opening"],"facts":["StateWaiting for payment","Intervals paid0","Spent$0.00","Paid throughPayments are paused"],"legend":["Payments are paused"],"msgs":["The door could not take this payment (502 host_timeout).Try again"]}
+after Try again: {"chip":["live"],"facts":["StateRunning","Intervals paid1","Spent$0.007","Paid through16:38:5759 min 45 s of paid time left"],"legend":["Interval 1 of 1 h, paid through 16:38:57","Next payment in 1785 s"],"msgs":[]}
+after reload: {"chip":["live"],"facts":["StateRunning","Intervals paid1","Spent$0.007","Paid through16:38:5759 min 38 s of paid time left"],"legend":["Interval 1 of 1 h, paid through 16:38:57","Next payment in 1778 s"],"msgs":[]}
+door answer to the next tick (index 1): 409 {"error":"stopped"}
