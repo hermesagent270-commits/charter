@@ -118,7 +118,8 @@ export function buildFactSheet(input: { event?: SocialEvent; src: Sources; offer
 
   const excluded = input.excludePayers;
   const grantLeases = new Set(src.grants.map((g) => g.leaseId).filter((x): x is string => !!x));
-  const running = src.leases.filter((l) => (grantLeases.has(l.leaseId) || !l.payer || !excluded.has(l.payer.toLowerCase())) && !l.stopped && l.lastTickAt !== undefined && now - l.lastTickAt <= 2 * l.offer.intervalSeconds * 1000).length;
+  // A lease the door saw finish (`outcome` finished: done, or closed max_intervals) is not running, however recent its last tick.
+  const running = src.leases.filter((l) => (grantLeases.has(l.leaseId) || !l.payer || !excluded.has(l.payer.toLowerCase())) && !l.stopped && l.outcome !== 'finished' && l.lastTickAt !== undefined && now - l.lastTickAt <= 2 * l.offer.intervalSeconds * 1000).length;
   const outsideHours = outsideHoursPaid(src, excluded);
   const hostsListed = src.hosts.filter((h) => h.state === 'listed').length;
   const grantsApproved = src.grants.filter((g) => g.state !== 'queued' && g.state !== 'declined').length;

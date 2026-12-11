@@ -124,6 +124,18 @@ test('totals count running leases, outside hours, listed hosts and approved gran
   assert.match(byId['totals:grants'], /\b1\b/);
 });
 
+test('leases running leaves out a lease the door saw finish, though its last tick is recent', () => {
+  const s = src({
+    leases: [
+      lease({ leaseId: 'A' }),
+      lease({ leaseId: 'J', ticksPaidByRenter: 1, outcome: 'finished' }),
+      lease({ leaseId: 'H', outcome: 'host_failed' }),
+    ],
+  });
+  const byId = Object.fromEntries(build(undefined, s).facts.map((f) => [f.id, f.text]));
+  assert.match(byId['totals:running'], /\b2\b/);
+});
+
 test('leases running leaves out first-party and probe payers but counts grant leases', () => {
   const s = src({
     leases: [
