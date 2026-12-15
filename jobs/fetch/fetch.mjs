@@ -8,6 +8,7 @@ import { checkUrl } from './guard.mjs';
 import { chromiumArgs } from './launch.mjs';
 import { shouldFollowRedirect, downgradeForRedirect, stripContentHeaders } from './redirect.mjs';
 import { collectPages, loadPage } from './pages.mjs';
+import { topLevelNavigation } from './navigation.mjs';
 
 const MAX_URLS = 5;
 const MAX_TEXT_BYTES = 32 * 1024;
@@ -70,8 +71,7 @@ async function main() {
       return verdict;
     };
 
-    let blockedNavigation; // host that stopped the top-level navigation
-    let pendingRedirect; // next hop of a top-level redirect, followed by navigate()
+    const navigation = topLevelNavigation({ timeout: NAV_TIMEOUT_MS, maxRedirects: MAX_REDIRECTS });
     await context.route('**/*', async (route) => {
       const request = route.request();
       const isMain = request.isNavigationRequest() && request.frame().parentFrame() === null;
@@ -81,7 +81,7 @@ async function main() {
       for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
         const verdict = await verdictFor(url);
         if (!verdict.ok) {
-          if (isMain) blockedNavigation ??= verdict.host;
+          if (isMain) navigation.blocked(request.frame().page(), verdict.host);
           return route.abort('blockedbyclient');
         }
         let response;
@@ -99,7 +99,7 @@ async function main() {
         if (location && shouldFollowRedirect(response.status())) {
           const next = new URL(location, url).href;
           if (isMain) {
-            pendingRedirect = next;
+            navigation.redirected(request.frame().page(), next);
             return route.abort('aborted');
           }
           if (downgradeForRedirect(response.status(), method)) {
@@ -121,27 +121,10 @@ async function main() {
       ws.connectToServer();
     });
 
-    async function navigate(page, start) {
-      let url = start;
-      for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        blockedNavigation = undefined;
-        pendingRedirect = undefined;
-        try {
-          await page.goto(url, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
-        } catch (err) {
-          if (!blockedNavigation && !pendingRedirect) throw err;
-        }
-        if (blockedNavigation) throw new Error(`blocked host: ${blockedNavigation}`);
-        if (!pendingRedirect) return;
-        url = pendingRedirect;
-      }
-      throw new Error('too many redirects');
-    }
-
     const pages = await collectPages(urls, async (url) => {
       const page = await context.newPage();
       return loadPage(page, async () => {
-        await navigate(page, url);
+        await navigation.navigate(page, url);
         const jpeg = await page.screenshot({ type: 'jpeg', quality: 60 });
         const text = await page.evaluate(() => document.body?.innerText ?? '');
         return {
