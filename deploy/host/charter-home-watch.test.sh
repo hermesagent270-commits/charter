@@ -9,7 +9,8 @@
 # 127.0.0.1:22 and against a closed port.
 # Part 3 sets HOME_WATCH_PAGE with a fake charter-alert.sh: a listed home's late tick and lapse
 # alert, an unlisted home's late tick says nothing and its lapse is one plain note, once, and a
-# lapse already alerted before the list was set is not said again. Exits non-zero at the end
+# lapse already alerted before the list was set is not said again. A lapse names the day the sweep
+# removes the disk: 1 day after a short stay, 7 after a long one. Exits non-zero at the end
 # if any line was wrong.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -102,7 +103,7 @@ latelease() { # latelease <id> <homeId>
   closedlease p5 llll2222llll2222
   echo ']'
 } > "$D/leases.json"
-echo "[{\"homeId\":\"hhhh8888hhhh8888\"},{\"homeId\":\"iiii9999iiii9999\"},{\"homeId\":\"jjjj0000jjjj0000\",\"lastClosedAt\":$closedAt},{\"homeId\":\"kkkk1111kkkk1111\",\"lastClosedAt\":$closedAt},{\"homeId\":\"llll2222llll2222\",\"lastClosedAt\":$closedAt}]" > "$D/homes.json"
+echo "[{\"homeId\":\"hhhh8888hhhh8888\"},{\"homeId\":\"iiii9999iiii9999\"},{\"homeId\":\"jjjj0000jjjj0000\",\"lastClosedAt\":$closedAt},{\"homeId\":\"kkkk1111kkkk1111\",\"lastClosedAt\":$closedAt,\"shortHold\":true,\"paidMs\":7200000},{\"homeId\":\"llll2222llll2222\",\"lastClosedAt\":$closedAt}]" > "$D/homes.json"
 printf '#!/bin/sh\necho "$1 $2 $3" >> %s/alerts\n' "$T" > "$T/fakealert"; chmod +x "$T/fakealert"
 mkdir -p "$T/state3"; echo fail > "$T/state3/lapsed-llll2222llll2222.state"
 run3() { CHARTER_OPS_ENV=/nonexistent CHARTER_DATA_DIR="$D" CHARTER_OPS_STATE="$T/state3" CHARTER_ALERT="$T/fakealert" HOME_ONION_RESTART=0 HOME_ONION_PROBE="$T/up" HOME_WATCH_PAGE="hhhh8888,jjjj0000jjjj0000" bash "$watch" --alert; }
@@ -113,6 +114,9 @@ want "$out" '^quiet home-iiii9999iiii9999: ' "unlisted home's late tick is quiet
 want "$a" '^lapsed-jjjj0000jjjj0000 fail Charter home jjjj0000 lapsed$' "listed home's lapse alerts (full id in the list)"
 want "$a" '^left-kkkk1111kkkk1111 event Charter renter left home kkkk1111$' "unlisted home's lapse is one plain note"
 want "$out" '^quiet left-llll2222llll2222: already alerted as lapsed$' "a lapse alerted before the list is not said again"
+# The host sweeps a home with shortHold and under 24 paid hours 1 day after it closes, any other 7 days (homes.ts retentionMsOf).
+want "$out" "^note left-kkkk1111kkkk1111 .*Disk kept until $(date -u -d "@$(( ${closedAt%000} + 86400 ))" +%Y-%m-%dT%H:%MZ);" "a short stay's lapse names the 1-day hold"
+want "$out" "^fail lapsed-jjjj0000jjjj0000 .*Disk and onion kept until $(date -u -d "@$(( ${closedAt%000} + 7 * 86400 ))" +%Y-%m-%dT%H:%MZ);" "a home made before the short hold keeps 7 days"
 if printf '%s\n' "$a" | grep -qE 'iiii9999|llll2222|^lapsed-kkkk'; then echo "  FAIL: an unlisted home alerted"; fails=$((fails + 1)); else echo "  pass: no alert for unlisted homes"; fi
 : > "$T/alerts"; out=$(run3)
 if printf '%s\n' "$(cat "$T/alerts")" | grep -q '^left-'; then echo "  FAIL: the note was sent twice"; fails=$((fails + 1)); else echo "  pass: the note is sent once"; fi
